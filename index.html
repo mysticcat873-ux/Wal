@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wallpaper Studio</title>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --interface-bg: #ffffff;
+            --text-primary: #1a1a1b;
+            --text-secondary: #65676b;
+            --accent: #007aff; /* Clean Blue accent */
+            --border: #f0f2f5;
+            --input-fill: #f0f2f5;
+        }
+
+        body {
+            font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-primary);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 400px;
+            padding: 32px;
+            border-radius: 20px;
+            /* Subtle shadow for a "floating" look */
+            box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+            border: 1px solid var(--border);
+        }
+
+        h2 { margin: 0 0 8px 0; font-weight: 700; font-size: 22px; }
+        p.desc { color: var(--text-secondary); font-size: 14px; margin-bottom: 24px; }
+
+        .group { margin-bottom: 20px; }
+        label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 8px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            background: var(--input-fill);
+            font-size: 15px;
+            color: var(--text-primary);
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        textarea { resize: none; font-family: inherit; }
+
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            background: var(--text-primary);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 10px;
+        }
+
+        button:hover { background: #333; }
+        button:active { transform: scale(0.97); }
+
+        #result {
+            margin-top: 24px;
+            padding: 16px;
+            border-radius: 12px;
+            background: #f8f9fa;
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            display: none; /* Hidden until generated */
+        }
+
+        .loading-text { color: var(--accent); font-weight: 500; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Wallpaper Gen</h2>
+    <p class="desc">Define your style and generate a prompt.</p>
+
+    <div class="group">
+        <label>Visual Description</label>
+        <textarea id="prompt" rows="3" placeholder="Nature, cyberpunk, abstract..."></textarea>
+    </div>
+
+    <div class="row">
+        <div class="group">
+            <label>Ratio</label>
+            <select id="ratio">
+                <option value="16:9">Cinema (16:9)</option>
+                <option value="9:16">Mobile (9:16)</option>
+                <option value="1:1">Square (1:1)</option>
+            </select>
+        </div>
+        <div class="group">
+            <label>Style</label>
+            <select id="style">
+                <option value="Cinematic Masterpiece">Cinematic</option>
+                <option value="Anime / Studio Ghibli">Anime</option>
+                <option value="3D Unreal Engine 5">3D Render</option>
+                <option value="Minimalist Vector">Minimalist</option>
+            </select>
+        </div>
+    </div>
+
+    <button onclick="run()">Generate Prompt</button>
+
+    <div id="result"></div>
+</div>
+
+<script>
+    // --- API CONFIGURATION (Hardcoded) ---
+    const CONFIG = {
+        API_KEY: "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", 
+        MODEL_ID: "tngtech/deepseek-r1t2-chimera:free" // or your preferred model
+    };
+
+    async function run() {
+        const promptInput = document.getElementById('prompt').value;
+        const ratio = document.getElementById('ratio').value;
+        const style = document.getElementById('style').value;
+        const resDiv = document.getElementById('result');
+
+        if (!promptInput) {
+            alert("Please enter a description.");
+            return;
+        }
+
+        resDiv.style.display = "block";
+        resDiv.innerHTML = '<span class="loading-text">Crafting your wallpaper concept...</span>';
+
+        try {
+            const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${CONFIG.API_KEY}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    "model": CONFIG.MODEL_ID,
+                    "messages": [
+                        {
+                            "role": "system",
+                            "content": "You are an AI Image Prompt Expert. Create a high-detail image generation prompt based on user specs. Output ONLY the prompt."
+                        },
+                        {
+                            "role": "user",
+                            "content": `Wallpaper Subject: ${promptInput}. Style: ${style}. Ratio: ${ratio}.`
+                        }
+                    ]
+                })
+            });
+
+            const data = await response.json();
+            const output = data.choices[0]?.message?.content || "Check your API key in the code.";
+            resDiv.innerText = output;
+
+        } catch (e) {
+            resDiv.innerText = "Error: Connection failed.";
+        }
+    }
+</script>
+
+</body>
+</html>
